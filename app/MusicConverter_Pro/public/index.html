@@ -1,0 +1,1295 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>音乐转换器 Pro</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: #eef1f5;
+      color: #1c2733;
+    }
+    main { max-width: 900px; margin: 0 auto; padding: 36px 20px 56px; }
+    h1 { margin: 0 0 4px; font-size: 28px; }
+    .subtitle { margin: 0 0 22px; color: #5b6b7c; font-size: 14px; }
+    .lan-info { margin: -16px 0 22px; color: #5b6b7c; font-size: 13px; }
+    .car-advice { color: #42566a; font-size: 13px; }
+    .drop {
+      border: 2px dashed #96a7b8;
+      border-radius: 8px;
+      background: #fff;
+      padding: 44px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .drop.dragover { background: #e5efff; border-color: #2f6fdc; }
+    .drop strong { font-size: 17px; }
+    .drop span { display: inline-block; margin-top: 6px; color: #68798a; font-size: 13px; }
+    .watch {
+      background: #fff;
+      border: 1px solid #dbe2ea;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .watch-head { font-weight: 700; font-size: 14px; margin-bottom: 10px; }
+    .watch-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .watch input[type="text"] {
+      flex: 1;
+      min-width: 220px;
+      padding: 9px 10px;
+      border: 1px solid #c6d0da;
+      border-radius: 6px;
+      font: inherit;
+    }
+    .auto {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      font-size: 14px;
+      color: #46586a;
+      cursor: pointer;
+    }
+    .controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 18px 0 6px; }
+    label { font-size: 14px; color: #46586a; }
+    select, button { font: inherit; }
+    select {
+      min-width: 130px;
+      padding: 9px 10px;
+      border: 1px solid #c6d0da;
+      border-radius: 6px;
+      background: #fff;
+    }
+    button {
+      border: 0;
+      border-radius: 6px;
+      padding: 10px 16px;
+      background: #2f6fdc;
+      color: #fff;
+      cursor: pointer;
+    }
+    button:disabled { background: #a9b7c6; cursor: not-allowed; }
+    button.ghost { background: transparent; color: #4d5f70; border: 1px solid #c6d0da; }
+    .file {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #fff;
+      border: 1px solid #dbe2ea;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+    .file .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file .size { color: #788998; font-size: 12px; white-space: nowrap; }
+    .badge { font-size: 12px; white-space: nowrap; }
+    .badge.ready { color: #556779; }
+    .badge.converting { color: #c07a13; }
+    .badge.done { color: #1b8a4b; }
+    .badge.error { color: #c0392b; }
+    .remove { border: 0; background: transparent; color: #9aa8b6; font-size: 18px; line-height: 1; padding: 4px 6px; cursor: pointer; }
+    a.download, button.save-as {
+      background: #eaf2ff;
+      color: #2f6fdc;
+      border: 1px solid #c5d7f2;
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 13px;
+      white-space: nowrap;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .progress {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .progress-track {
+      flex: 1;
+      height: 10px;
+      border-radius: 5px;
+      background: #dbe2ea;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0;
+      background: #2f6fdc;
+      transition: width 0.2s ease;
+    }
+    .progress-text {
+      color: #42566a;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .status { margin-top: 14px; min-height: 22px; color: #42566a; font-size: 14px; }
+    .toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 999;
+      background: #1b8a4b;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 8px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+      font-size: 14px;
+      transition: opacity 0.3s ease;
+    }
+    .toast.hide { opacity: 0; }
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(0,0,0,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal[hidden] { display: none; }
+    .modal-box {
+      width: min(420px, 90vw);
+      background: #fff;
+      color: #1c2733;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+    }
+    .modal-title { font-weight: 700; font-size: 16px; margin-bottom: 10px; }
+    .modal-text { color: #42566a; font-size: 14px; margin-bottom: 18px; word-break: break-all; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .dup-list { max-height: 280px; overflow-y: auto; margin-bottom: 14px; }
+    .dup-item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #dbe2ea; }
+    .dup-item .dup-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dup-item button { padding: 6px 10px; font-size: 12px; }
+    body.dark .dup-item { border-color: #33445a; }
+    body.dark .modal-box { background: #18212c; color: #e6edf5; }
+    body.dark .modal-text { color: #9fb2c5; }
+    body.dark {
+      background: #10151c;
+      color: #e6edf5;
+    }
+    body.dark .drop,
+    body.dark .watch,
+    body.dark .file,
+    body.dark select,
+    body.dark input[type="text"] {
+      background: #18212c;
+      border-color: #33445a;
+      color: #e6edf5;
+    }
+    body.dark .drop.dragover {
+      background: #20334b;
+      border-color: #4f86e6;
+    }
+    body.dark .progress-track {
+      background: #33445a;
+    }
+    body.dark .status,
+    body.dark .subtitle,
+    body.dark .file .size,
+    body.dark label {
+      color: #9fb2c5;
+    }
+    body.dark a.download,
+    body.dark button.save-as {
+      background: #1d3a61;
+      color: #8fc0ff;
+      border-color: #335a8f;
+    }
+    body.dark button.ghost {
+      color: #c2d2e3;
+      border-color: #3a4d63;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>音乐转换器 Pro</h1>
+    <p class="subtitle">本地离线转换 MP3</p>
+    <div id="lanInfo" class="lan-info"></div>
+
+    <div class="watch">
+      <div class="watch-head">自动检测下载文件夹</div>
+      <div class="watch-row">
+        <select id="appSelect">
+          <option value="">选择音乐软件...</option>
+        </select>
+        <input id="watchPath" type="text" placeholder="或直接输入音乐文件夹/U盘根目录">
+        <select id="sourceDriveRoot" class="drive-root" aria-label="选择U盘根目录"></select>
+        <button id="browseFolderBtn" class="ghost">选择文件夹</button>
+        <button id="scanBtn" class="ghost">开始检测</button>
+        <button id="stopScanBtn" class="ghost" disabled>停止检测</button>
+      </div>
+      <div class="watch-row">
+        <label for="outputPath">输出文件夹</label>
+        <input id="outputPath" type="text" placeholder="默认：源文件夹\MP3，也可选择U盘根目录">
+        <select id="outputDriveRoot" class="drive-root" aria-label="选择输出U盘根目录"></select>
+        <button id="browseOutputBtn" class="ghost">选择输出文件夹</button>
+      </div>
+      <div class="watch-row">
+        <label class="auto">
+          <input id="backgroundWatchCheck" type="checkbox">
+          后台持续监听
+        </label>
+        </div>
+      <label class="auto">
+        <input id="autoConvert" type="checkbox">
+        自动转换新文件
+      </label>
+    </div>
+
+    <div class="watch usb-tool">
+      <div class="watch-head">车载U盘格式工具</div>
+      <div class="watch-row">
+        <select id="carSelect">
+          <option value="通用">不知道 / 通用</option>
+          <option value="大众">大众</option>
+          <option value="本田">本田</option>
+          <option value="丰田">丰田</option>
+          <option value="比亚迪">比亚迪</option>
+          <option value="特斯拉">特斯拉</option>
+          <option value="BBA">奔驰 / 宝马 / 奥迪</option>
+          <option value="国产新能源">国产新能源</option>
+          <option value="老式车机">老式车机（2015年前）</option>
+          <option value="其他">其他</option>
+        </select>
+        <select id="seriesSelect">
+          <option value="">选择系列（可选）</option>
+        </select>
+        <span id="carAdvice" class="car-advice"></span>
+      </div>
+      <div class="watch-row">
+        <label for="driveSelect">U盘</label>
+        <select id="driveSelect"></select>
+        <button id="refreshDrivesBtn" class="ghost">刷新</button>
+        <label for="fsSelect">格式</label>
+        <select id="fsSelect">
+          <option value="FAT32">FAT32</option>
+          <option value="exFAT">exFAT</option>
+          <option value="NTFS">NTFS</option>
+        </select>
+        <input id="volumeLabel" type="text" placeholder="卷标（可选）">
+      </div>
+      <label class="auto">
+        <input id="formatConfirm" type="checkbox">
+        我已确认格式化会清空 U 盘所有数据
+      </label>
+      <div class="watch-row">
+        <button id="formatDriveBtn" class="ghost" disabled>格式化U盘</button>
+      </div>
+    </div>
+
+    <div id="drop" class="drop" role="button" tabindex="0">
+      <strong>拖入音乐文件</strong>
+      <span>或点击这里选择</span>
+    </div>
+    <input id="fileInput" type="file" multiple hidden accept="audio/*,.kgma,.kgm,.vpr,.flac,.mp3,.wav,.ogg,.opus,.m4a,.aac,.ape,.wv,.dsf,.dff,.amr,.aif,.aiff,.mka,.mp4,.webm,.ac3,.dts,.tta,.ncm,.uc,.uc!,.qmc0,.qmc2,.qmc3,.qmc4,.qmc6,.qmc8,.qmcflac,.qmcogg,.mflac,.mflac0,.mgg,.mgg0,.mggl,.mgg1,.mmp4,.tkm,.bkcmp3,.bkcm4a,.bkcflac,.bkcwav,.bkcape,.bkcogg,.bkcwma,.kgg">
+
+    <div class="controls">
+      <label for="bitrate">MP3 音质</label>
+      <select id="bitrate">
+        <option value="128">128 kbps</option>
+        <option value="192">192 kbps</option>
+        <option value="320" selected>320 kbps</option>
+      </select>
+      <button id="convertBtn" disabled>开始转换</button>
+      <button id="pauseBtn" class="ghost" disabled>暂停</button>
+      <button id="resumeBtn" class="ghost" disabled>继续</button>
+      <button id="selectAllBtn" class="ghost" disabled>全选</button>
+      <button id="deselectAllBtn" class="ghost" disabled>取消全选</button>
+      <button id="saveSelectedBtn" class="ghost" disabled>保存选中到...</button>
+      <button id="saveAllBtn" class="ghost" disabled>全部保存到...</button>
+      <button id="clearBtn" class="ghost">清空</button>
+      <button id="themeBtn" class="ghost">暗色模式</button>
+    </div>
+
+    <div id="progressWrap" class="progress" hidden>
+      <div class="progress-track">
+        <div id="progressBar" class="progress-bar"></div>
+      </div>
+      <span id="progressText" class="progress-text">0/0</span>
+    </div>
+
+    <div id="files"></div>
+    <div id="status" class="status"></div>
+        <div id="dupModal" class="modal" hidden>
+      <div class="modal-box">
+        <div class="modal-title">发现重复歌曲</div>
+        <div id="dupList" class="dup-list"></div>
+        <div class="modal-actions">
+          <button id="dupAllSkipBtn" class="ghost">全部跳过</button>
+          <button id="dupAllOverwriteBtn">全部覆盖</button>
+        </div>
+      </div>
+    </div>
+<div id="toast" class="toast" hidden></div>
+  </main>
+
+  <script>
+    (function () {
+      const drop = document.getElementById('drop');
+      const fileInput = document.getElementById('fileInput');
+      const filesEl = document.getElementById('files');
+      const statusEl = document.getElementById('status');
+      const convertBtn = document.getElementById('convertBtn');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const resumeBtn = document.getElementById('resumeBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const saveAllBtn = document.getElementById('saveAllBtn');
+      const saveSelectedBtn = document.getElementById('saveSelectedBtn');
+      const progressWrap = document.getElementById('progressWrap');
+      const progressBar = document.getElementById('progressBar');
+      const progressText = document.getElementById('progressText');
+      const themeBtn = document.getElementById('themeBtn');
+      const lanInfo = document.getElementById('lanInfo');
+      const carSelect = document.getElementById('carSelect');
+      const seriesSelect = document.getElementById('seriesSelect');
+      const carAdvice = document.getElementById('carAdvice');
+      const driveSelect = document.getElementById('driveSelect');
+      const refreshDrivesBtn = document.getElementById('refreshDrivesBtn');
+      const fsSelect = document.getElementById('fsSelect');
+      const volumeLabelInput = document.getElementById('volumeLabel');
+      const formatConfirm = document.getElementById('formatConfirm');
+      const formatDriveBtn = document.getElementById('formatDriveBtn');
+      const dupModal = document.getElementById('dupModal');
+      const dupList = document.getElementById('dupList');
+      const dupAllSkipBtn = document.getElementById('dupAllSkipBtn');
+      const dupAllOverwriteBtn = document.getElementById('dupAllOverwriteBtn');
+      const selectAllBtn = document.getElementById('selectAllBtn');
+      const deselectAllBtn = document.getElementById('deselectAllBtn');
+      const appSelect = document.getElementById('appSelect');
+      const watchPathInput = document.getElementById('watchPath');
+      const sourceDriveRoot = document.getElementById('sourceDriveRoot');
+      const scanBtn = document.getElementById('scanBtn');
+      const browseFolderBtn = document.getElementById('browseFolderBtn');
+      const stopScanBtn = document.getElementById('stopScanBtn');
+      const autoConvertCheck = document.getElementById('autoConvert');
+      const outputPathInput = document.getElementById('outputPath');
+      const outputDriveRoot = document.getElementById('outputDriveRoot');
+      const browseOutputBtn = document.getElementById('browseOutputBtn');
+      const backgroundWatchCheck = document.getElementById('backgroundWatchCheck');
+      const bitrateSelect = document.getElementById('bitrate');
+      const items = [];
+      let converting = false;
+      let paused = false;
+      let watchTimer = null;
+      let pickingFolder = false;
+      let pickingOutputFolder = false;
+      let backgroundWatchActive = false;
+      const CONCURRENCY = 3;
+      let totalToConvert = 0;
+      let doneCount = 0;
+      let failCount = 0;
+      let skipCount = 0;
+      let dupResolve = null;
+      let duplicates = [];
+
+      const SUPPORTED_NAME = /\.(?:kgma|kgm|vpr|flac|mp3|wav|ogg|opus|m4a|aac|ape|wv|dsf|dff|amr|aif|aiff|aifc|mka|mp4|webm|ac3|dts|tta|caf|ncm|uc|uc!|qmc0|qmc2|qmc3|qmc4|qmc6|qmc8|qmcflac|qmcogg|mflac|mflac0|mgg|mgg0|mggl|mgg1|mmp4|tkm|bkcmp3|bkcm4a|bkcflac|bkcwav|bkcape|bkcogg|bkcwma|kgg)$/i;
+
+      function sleep(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+
+      function isSupportedName(name) {
+        return SUPPORTED_NAME.test(name);
+      }
+
+      function normalizeRootPath(value) {
+        let text = String(value || '').trim();
+        if ((text.startsWith('"') && text.endsWith('"')) || (text.startsWith("'") && text.endsWith("'"))) {
+          text = text.slice(1, -1).trim();
+        }
+        if (/^[a-zA-Z]:[\\/]*$/.test(text)) return text.slice(0, 2).toUpperCase() + '\\';
+        return text;
+      }
+
+      function formatSize(bytes) {
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+      }
+
+      function outputName(name) {
+        return name.replace(/\.[^.]+$/, '') + '.mp3';
+      }
+
+      function addItem(fileObj, sourcePath) {
+        const exists = items.some((item) =>
+          item.sourcePath ? item.sourcePath === sourcePath : item.file.name === fileObj.name && item.file.size === fileObj.size
+        );
+        if (exists) return false;
+        items.push({
+          file: fileObj,
+          sourcePath: sourcePath || null,
+          status: 'ready',
+          error: '',
+          url: '',
+          selected: false,
+        });
+        render();
+        return true;
+      }
+
+      function addFiles(fileList) {
+        let added = 0;
+        for (const file of Array.from(fileList)) {
+          if (!isSupportedName(file.name)) continue;
+          if (addItem(file, null)) added++;
+        }
+        render();
+        return added;
+      }
+
+      async function walkEntry(entry) {
+        let added = 0;
+        if (entry.isFile) {
+          const file = await new Promise((resolve) => entry.file(resolve, () => resolve(null)));
+          if (file && isSupportedName(file.name) && addItem(file, null)) added++;
+        } else if (entry.isDirectory) {
+          const reader = entry.createReader();
+          while (true) {
+            const batch = await new Promise((resolve) => reader.readEntries(resolve, () => resolve([])));
+            if (batch.length === 0) break;
+            for (const child of batch) added += await walkEntry(child);
+          }
+        }
+        return added;
+      }
+
+      async function addFromDataTransfer(dataTransfer) {
+        const before = items.length;
+        // 必须在第一次 await 前同步保存 FileList 和 entry，否则浏览器会清空拖放数据。
+        const fileSnapshot = Array.from(dataTransfer.files || []);
+        const transferItems = Array.from(dataTransfer.items || []);
+        const entrySnapshot = [];
+        for (const item of transferItems) {
+          const itemFile = item.kind === 'file' && item.getAsFile ? item.getAsFile() : null;
+          if (itemFile && !fileSnapshot.some((file) =>
+            file.name === itemFile.name && file.size === itemFile.size && file.lastModified === itemFile.lastModified
+          )) {
+            fileSnapshot.push(itemFile);
+          }
+          const entry = item.webkitGetAsEntry ? item.webkitGetAsEntry() : null;
+          if (entry) entrySnapshot.push(entry);
+        }
+        for (const entry of entrySnapshot) {
+          await walkEntry(entry);
+        }
+        addFiles(fileSnapshot);
+        const added = items.length - before;
+        if (added > 0) {
+          setStatus('已加入 ' + added + ' 首歌曲');
+        } else if (fileSnapshot.length > 0 || entrySnapshot.length > 0) {
+          setStatus('没有找到支持转换的音乐文件');
+        }
+        if (added > 0 && autoConvertCheck.checked) await convertAll();
+        return added;
+      }
+
+      function handleDrop(dataTransfer) {
+        return addFromDataTransfer(dataTransfer);
+      }
+
+      function render() {
+        filesEl.innerHTML = '';
+        items.forEach((item, index) => {
+          const row = document.createElement('div');
+          row.className = 'file';
+
+          if (item.status === 'done') {
+            const check = document.createElement('input');
+            check.type = 'checkbox';
+            check.checked = !!item.selected;
+            check.addEventListener('change', () => {
+              item.selected = check.checked;
+              render();
+            });
+            row.append(check);
+          }
+
+          const name = document.createElement('div');
+          name.className = 'name';
+          name.textContent = item.file.name;
+
+          const size = document.createElement('div');
+          size.className = 'size';
+          size.textContent = formatSize(item.file.size);
+
+          const badge = document.createElement('div');
+          badge.className = 'badge ' + item.status;
+          if (item.status === 'ready') badge.textContent = '待转换';
+          if (item.status === 'converting') badge.textContent = '转换中';
+          if (item.status === 'done') badge.textContent = '完成';
+          if (item.status === 'error') badge.textContent = '失败';
+          if (item.status === 'skipped') badge.textContent = '已跳过';
+          if (item.status === 'duplicate') badge.textContent = '重复';
+
+          row.append(name, size, badge);
+
+          if (item.status === 'error') {
+            const error = document.createElement('div');
+            error.className = 'badge error';
+            error.textContent = item.error.slice(0, 120);
+            row.append(error);
+            if (!converting) {
+              const retry = document.createElement('button');
+              retry.className = 'save-as';
+              retry.textContent = '重试';
+              retry.addEventListener('click', () => retryItem(item));
+              row.append(retry);
+
+              const skip = document.createElement('button');
+              skip.className = 'save-as';
+              skip.textContent = '跳过';
+              skip.addEventListener('click', () => {
+                item.status = 'skipped';
+                render();
+              });
+              row.append(skip);
+            }
+          }
+
+          if (item.status === 'done') {
+            if (window.showSaveFilePicker) {
+              const saveAs = document.createElement('button');
+              saveAs.className = 'save-as';
+              saveAs.textContent = '保存为';
+              saveAs.addEventListener('click', () => saveItem(item));
+              row.append(saveAs);
+            }
+            const link = document.createElement('a');
+            link.className = 'download';
+            link.href = item.url;
+            link.download = outputName(item.file.name);
+            link.textContent = '下载';
+            row.append(link);
+          } else if (!converting) {
+            const remove = document.createElement('button');
+            remove.className = 'remove';
+            remove.textContent = '×';
+            remove.addEventListener('click', () => {
+              items.splice(index, 1);
+              render();
+            });
+            row.append(remove);
+          }
+
+          filesEl.append(row);
+        });
+
+        const doneCount = items.filter((item) => item.status === 'done' && item.blob).length;
+        const selectedCount = items.filter((item) => item.status === 'done' && item.blob && item.selected).length;
+        convertBtn.disabled = converting || items.length === 0;
+        saveAllBtn.disabled = converting || doneCount === 0;
+        saveSelectedBtn.disabled = converting || selectedCount === 0;
+        selectAllBtn.disabled = converting || doneCount === 0;
+        deselectAllBtn.disabled = converting || selectedCount === 0;
+        pauseBtn.disabled = !converting || paused;
+        resumeBtn.disabled = !converting || !paused;
+      }
+
+      function setStatus(text) {
+        statusEl.textContent = text;
+      }
+
+      let toastTimer = null;
+      function showToast(text) {
+        const toast = document.getElementById('toast');
+        toast.textContent = text;
+        toast.hidden = false;
+        toast.classList.remove('hide');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('hide');
+          setTimeout(() => { toast.hidden = true; }, 300);
+        }, 3200);
+      }
+
+      function setDupChoice(index, choice) {
+        duplicates[index].choice = choice;
+        renderDuplicateList();
+        if (duplicates.every((d) => d.choice)) {
+          dupModal.hidden = true;
+          if (dupResolve) { dupResolve(true); dupResolve = null; }
+        }
+      }
+
+      function setAllDupChoices(choice) {
+        for (const dup of duplicates) dup.choice = choice;
+        renderDuplicateList();
+        dupModal.hidden = true;
+        if (dupResolve) { dupResolve(true); dupResolve = null; }
+      }
+
+      function renderDuplicateList() {
+        dupList.innerHTML = '';
+        duplicates.forEach((dup, index) => {
+          const row = document.createElement('div');
+          row.className = 'dup-item';
+          const name = document.createElement('div');
+          name.className = 'dup-name';
+          name.textContent = dup.outputName;
+          const skipBtn = document.createElement('button');
+          skipBtn.className = 'ghost';
+          skipBtn.textContent = '跳过';
+          skipBtn.disabled = !!dup.choice;
+          skipBtn.addEventListener('click', () => setDupChoice(index, 'skip'));
+          const overBtn = document.createElement('button');
+          overBtn.textContent = '覆盖';
+          overBtn.disabled = !!dup.choice;
+          overBtn.addEventListener('click', () => setDupChoice(index, 'overwrite'));
+          row.append(name, skipBtn, overBtn);
+          dupList.append(row);
+        });
+      }
+
+      function showDuplicateList() {
+        if (duplicates.length === 0) return Promise.resolve();
+        renderDuplicateList();
+        dupModal.hidden = false;
+        return new Promise((resolve) => { dupResolve = resolve; });
+      }
+      async function saveItem(item) {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: outputName(item.file.name),
+            types: [{ description: 'MP3 音频', accept: { 'audio/mpeg': ['.mp3'] } }],
+          });
+          const writable = await handle.createWritable();
+          await writable.write(item.blob);
+          await writable.close();
+          setStatus('已保存 ' + outputName(item.file.name));
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          setStatus('保存失败：' + (err && err.message ? err.message : String(err)));
+        }
+      }
+
+      async function saveToFolder(selectedOnly) {
+        const targets = selectedOnly
+          ? items.filter((item) => item.status === 'done' && item.blob && item.selected)
+          : items.filter((item) => item.status === 'done' && item.blob);
+        if (targets.length === 0 || !window.showDirectoryPicker) return;
+        try {
+          const dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+          let saved = 0;
+          for (const item of targets) {
+            const fileHandle = await dirHandle.getFileHandle(outputName(item.file.name), { create: true });
+            const writable = await fileHandle.createWritable();
+            await writable.write(item.blob);
+            await writable.close();
+            saved++;
+          }
+          setStatus('已保存 ' + saved + ' 个文件到所选文件夹');
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          setStatus('保存失败：' + (err && err.message ? err.message : String(err)));
+        }
+      }
+
+      function updateProgress() {
+        const total = totalToConvert;
+        const finished = doneCount + failCount + skipCount;
+        const pct = total ? Math.round((finished / total) * 100) : 0;
+        progressWrap.hidden = total === 0;
+        progressBar.style.width = pct + '%';
+        progressText.textContent = doneCount + '/' + total + ' 成功';
+      }
+
+      async function sendConvertRequest(item, bitrate, outputDir, onDuplicate) {
+  if (item.sourcePath) {
+    return fetch('/api/convert-path', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: item.sourcePath, bitrate, output: outputDir, onDuplicate }),
+    });
+  }
+  const params = new URLSearchParams({ name: item.file.name, bitrate: String(bitrate) });
+  if (outputDir) params.set('output', outputDir);
+  params.set('onDuplicate', onDuplicate);
+  return fetch('/api/convert?' + params.toString(), { method: 'POST', body: item.file });
+}
+
+async function convertOne(item, bitrate, outputDir, onDuplicate = 'ask') {
+  item.status = 'converting';
+  item.error = '';
+  item.url = '';
+  render();
+  setStatus('正在转换 ' + item.file.name);
+  try {
+    let res = await sendConvertRequest(item, bitrate, outputDir, onDuplicate);
+    if (res.status === 409) {
+      let duplicateOutput = item.file.name;
+      try {
+        const json = await res.json();
+        if (json.code === 'DUPLICATE') duplicateOutput = json.outputName || duplicateOutput;
+      } catch {}
+      if (!duplicates.some((d) => d.item === item)) {
+        duplicates.push({ item, outputName: duplicateOutput, choice: null });
+      }
+      item.status = 'duplicate';
+      updateProgress();
+      render();
+      return false;
+    }
+    if (!res.ok) {
+      let msg = 'HTTP ' + res.status;
+      try {
+        const json = await res.json();
+        msg = json.error || msg;
+      } catch {}
+      throw new Error(msg);
+    }
+    const blob = await res.blob();
+    item.blob = blob;
+    item.url = URL.createObjectURL(blob);
+    item.status = 'done';
+    doneCount++;
+    return true;
+  } catch (err) {
+    item.status = 'error';
+    item.error = err && err.message ? err.message : String(err);
+    failCount++;
+    return false;
+  } finally {
+    updateProgress();
+  }
+}
+async function resolveDuplicates(bitrate, outputDir) {
+  if (duplicates.length === 0) return;
+  await showDuplicateList();
+  for (const dup of duplicates) {
+    if (dup.choice === 'skip') {
+      dup.item.status = 'skipped';
+      skipCount++;
+    } else if (dup.choice === 'overwrite') {
+      await convertOne(dup.item, bitrate, outputDir, 'overwrite');
+    }
+  }
+  duplicates = [];
+  render();
+}
+async function convertAll() {
+        if (converting) return;
+        const pending = items.filter((item) => item.status === 'ready');
+        if (pending.length === 0) return;
+        converting = true;
+        paused = false;
+        totalToConvert = pending.length;
+        doneCount = 0;
+        skipCount = 0;
+        duplicates = [];
+        failCount = 0;
+        render();
+        const bitrate = Number(bitrateSelect.value);
+        const outputDir = outputPathInput.value.trim();
+        updateProgress();
+
+        const queue = [...pending];
+        const worker = async () => {
+          while (queue.length > 0) {
+            const item = queue.shift();
+            while (paused) {
+              setStatus('已暂停，等待继续');
+              await sleep(200);
+            }
+            await convertOne(item, bitrate, outputDir);
+          }
+        };
+        await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, () => worker()));
+
+        converting = false;
+        paused = false;
+        progressWrap.hidden = true;
+        render();
+        await resolveDuplicates(bitrate, outputDir);
+        setStatus(doneCount === totalToConvert ? '全部完成' : doneCount + ' 个完成，' + failCount + ' 个失败，' + skipCount + ' 个跳过');
+        if (doneCount === totalToConvert && doneCount > 0) showToast('全部转换完成，已保存 ' + doneCount + ' 个 MP3');
+      }
+async function retryItem(item) {
+        if (converting) return;
+        converting = true;
+        paused = false;
+        totalToConvert = 1;
+        doneCount = 0;
+        skipCount = 0;
+        duplicates = [];
+        failCount = 0;
+        render();
+        const bitrate = Number(bitrateSelect.value);
+        const outputDir = outputPathInput.value.trim();
+        updateProgress();
+        await convertOne(item, bitrate, outputDir);
+        if (duplicates.length > 0) await resolveDuplicates(bitrate, outputDir);
+        converting = false;
+        progressWrap.hidden = true;
+        render();
+        setStatus(item.status === 'done' ? '重试成功' : '重试失败');
+        if (item.status === 'done') showToast('重试成功，已保存 ' + outputName(item.file.name));
+      }
+
+      async function loadApps() {
+        try {
+          const res = await fetch('/api/apps');
+          const data = await res.json();
+          appSelect.innerHTML = '<option value="">选择音乐软件...</option>';
+          for (const app of data.apps) {
+            const option = document.createElement('option');
+            option.value = app.path;
+            option.textContent = app.name + (app.exists ? '' : '（未找到）');
+            option.dataset.path = app.path;
+            appSelect.append(option);
+          }
+        } catch (err) {
+          setStatus('读取软件列表失败：' + err.message);
+        }
+      }
+
+      async function scanAndAdd() {
+        const folder = normalizeRootPath(watchPathInput.value);
+        if (!folder) return;
+        watchPathInput.value = folder;
+        try {
+          const res = await fetch('/api/scan', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: folder }),
+          });
+          if (!res.ok) {
+            const json = await res.json();
+            throw new Error(json.error || 'HTTP ' + res.status);
+          }
+          const data = await res.json();
+          let added = 0;
+          for (const file of data.files) {
+            const exists = items.some((item) => item.sourcePath === file.path);
+            if (!exists) {
+              if (addItem({ name: file.name, size: file.size }, file.path)) added++;
+            }
+          }
+          if (added > 0) {
+            setStatus('检测到 ' + added + ' 个新文件');
+            if (autoConvertCheck.checked) await convertAll();
+          }
+        } catch (err) {
+          setStatus('检测失败：' + err.message);
+        }
+      }
+
+      async function startWatch() {
+        const folder = normalizeRootPath(watchPathInput.value);
+        watchPathInput.value = folder;
+        if (!folder) {
+          setStatus('请先选择音乐软件、文件夹或U盘根目录');
+          return;
+        }
+        if (!outputPathInput.value.trim()) {
+          outputPathInput.value = folder.replace(/[\\/]+$/, '') + '\\MP3';
+        }
+        const outputDir = normalizeRootPath(outputPathInput.value);
+        outputPathInput.value = outputDir;
+        if (watchTimer) clearInterval(watchTimer);
+        if (backgroundWatchCheck.checked) {
+          try {
+            const res = await fetch('/api/watch', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: folder, outputDir }),
+            });
+            if (!res.ok) {
+              const json = await res.json();
+              throw new Error(json.error || 'HTTP ' + res.status);
+            }
+            backgroundWatchActive = true;
+            setStatus('后台监听已开启：' + folder);
+          } catch (err) {
+            setStatus('开启后台监听失败：' + err.message);
+            return;
+          }
+        } else {
+          backgroundWatchActive = false;
+        }
+        scanBtn.disabled = true;
+        stopScanBtn.disabled = false;
+        if (!backgroundWatchActive) setStatus('正在检测：' + folder);
+        scanAndAdd();
+        watchTimer = setInterval(scanAndAdd, 5000);
+      }
+
+      async function stopWatch() {
+        if (watchTimer) {
+          clearInterval(watchTimer);
+          watchTimer = null;
+        }
+        if (backgroundWatchActive) {
+          try {
+            await fetch('/api/unwatch', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: watchPathInput.value.trim() }),
+            });
+          } catch {}
+          backgroundWatchActive = false;
+        }
+        scanBtn.disabled = false;
+        stopScanBtn.disabled = true;
+        setStatus('已停止检测');
+      }
+
+      async function loadWatchStatus() {
+        try {
+          const res = await fetch('/api/watch/status');
+          const data = await res.json();
+          if (data.watches && data.watches.length > 0) {
+            const watch = data.watches[0];
+            watchPathInput.value = watch.path;
+            outputPathInput.value = watch.outputDir;
+            backgroundWatchCheck.checked = true;
+            backgroundWatchActive = true;
+            setStatus('后台正在监听：' + watch.path);
+            await startWatch();
+          }
+        } catch {}
+      }
+
+      function applyTheme(dark) {
+        document.body.classList.toggle('dark', dark);
+        themeBtn.textContent = dark ? '亮色模式' : '暗色模式';
+        try {
+          localStorage.setItem('mc-dark', dark ? '1' : '0');
+        } catch {}
+      }
+
+      async function loadLanInfo() {
+        try {
+          const res = await fetch('/api/ip');
+          const data = await res.json();
+          if (data.ip && data.port) {
+            lanInfo.textContent = '手机访问：http://' + data.ip + ':' + data.port;
+          }
+        } catch {}
+      }
+
+      const CAR_FORMATS = {
+        通用: { fs: 'FAT32', text: '推荐 FAT32，绝大多数车载都能识别' },
+        大众: { fs: 'FAT32', text: '推荐 FAT32，兼容性最好' },
+        本田: { fs: 'FAT32', text: '推荐 FAT32，兼容性最好' },
+        丰田: { fs: 'FAT32', text: '推荐 FAT32，兼容性最好' },
+        比亚迪: { fs: 'FAT32', text: '推荐 FAT32，兼容性最好' },
+        特斯拉: { fs: 'exFAT', text: '推荐 exFAT，支持大文件' },
+        BBA: { fs: 'exFAT', text: '推荐 exFAT，新款车机支持更好' },
+        国产新能源: { fs: 'exFAT', text: '推荐 exFAT，支持大文件' },
+        老式车机: { fs: 'FAT32', text: '老车机必须用 FAT32，否则可能不识别' },
+        其他: { fs: 'FAT32', text: '不确定时选 FAT32 最稳' },
+      };
+
+      const CAR_SERIES = {
+        通用: [],
+        大众: ['不确定/其他', '高尔夫', '朗逸', '宝来', '速腾', '迈腾', '帕萨特', '途观', '途昂', '探岳', 'ID系列'],
+        本田: ['不确定/其他', '思域', '雅阁', '飞度', 'CR-V', '缤智', '皓影', '冠道', 'XR-V'],
+        丰田: ['不确定/其他', '卡罗拉', '雷凌', '凯美瑞', '亚洲龙', 'RAV4荣放', '汉兰达', '威兰达', '赛那'],
+        比亚迪: ['不确定/其他', '秦', '宋', '唐', '汉', '元', '海豚', '海豹', '驱逐舰', '仰望'],
+        特斯拉: ['不确定/其他', 'Model 3', 'Model Y', 'Model S', 'Model X', 'Cybertruck'],
+        BBA: ['不确定/其他', '奔驰 C', '奔驰 E', '奔驰 GLC', '宝马 3系', '宝马 5系', '宝马 X3', '奥迪 A3', '奥迪 A4', '奥迪 A6', '奥迪 Q5'],
+        国产新能源: ['不确定/其他', '蔚来', '理想', '小鹏', '极氪', '问界', '零跑', '深蓝', '埃安', '智己', '小米汽车'],
+        老式车机: ['不确定/其他'],
+        其他: ['不确定/其他'],
+      };
+
+      const EXFAT_SERIES = new Set([
+        'ID系列', 'Model 3', 'Model Y', 'Model S', 'Model X', 'Cybertruck',
+        '汉', '海豚', '海豹', '驱逐舰', '仰望', '蔚来', '理想', '小鹏',
+        '极氪', '问界', '零跑', '深蓝', '埃安', '智己', '小米汽车',
+      ]);
+
+      function populateSeries() {
+        const series = CAR_SERIES[carSelect.value] || [];
+        seriesSelect.innerHTML = '<option value="">选择系列（可选）</option>';
+        for (const name of series) {
+          const option = document.createElement('option');
+          option.value = name;
+          option.textContent = name;
+          seriesSelect.append(option);
+        }
+      }
+
+      function updateCarAdvice() {
+        const info = CAR_FORMATS[carSelect.value] || CAR_FORMATS['通用'];
+        const series = seriesSelect.value;
+        let fs = info.fs;
+        let text = info.text;
+        if (series && EXFAT_SERIES.has(series)) {
+          fs = 'exFAT';
+          text = series + ' 属于较新车型，推荐 exFAT，支持大文件';
+        } else if (series && series !== '不确定/其他') {
+          text = series + '：' + info.text;
+        }
+        carAdvice.textContent = text;
+        fsSelect.value = fs;
+      }
+
+      async function loadDrives() {
+        try {
+          const res = await fetch('/api/drives');
+          const data = await res.json();
+          driveSelect.innerHTML = '<option value="">请选择U盘</option>';
+          sourceDriveRoot.innerHTML = '<option value="">U盘根目录...</option>';
+          outputDriveRoot.innerHTML = '<option value="">输出U盘根目录...</option>';
+          for (const drive of data.drives || []) {
+            const letter = String(drive.DeviceID).replace(':', '').toUpperCase();
+            const rootPath = letter + ':\\';
+            const size = drive.SizeGB ? ' ' + drive.SizeGB + 'GB' : '';
+            const fsName = drive.FileSystem || '未知格式';
+            const driveLabel = letter + ': ' + (drive.VolumeName || '无卷标') + ' (' + fsName + size + ')';
+
+            const option = document.createElement('option');
+            option.value = letter;
+            option.textContent = driveLabel;
+            if (letter === data.appDrive) {
+              option.disabled = true;
+              option.textContent += '（程序所在盘，不能格式化）';
+            }
+            driveSelect.append(option);
+
+            const sourceOption = document.createElement('option');
+            sourceOption.value = rootPath;
+            sourceOption.textContent = driveLabel;
+            sourceDriveRoot.append(sourceOption);
+
+            const outputOption = document.createElement('option');
+            outputOption.value = rootPath;
+            outputOption.textContent = driveLabel;
+            outputDriveRoot.append(outputOption);
+          }
+        } catch (err) {
+          setStatus('读取U盘列表失败：' + (err && err.message ? err.message : String(err)));
+        }
+      }
+
+      async function formatDrive() {
+        const letter = driveSelect.value;
+        if (!letter) {
+          setStatus('请先选择要格式化的U盘');
+          return;
+        }
+        const fileSystem = fsSelect.value;
+        const confirmed = window.confirm(
+          '确定要格式化 ' + letter + ': 吗？\n\n格式化会删除U盘里的所有文件，并且无法恢复。'
+        );
+        if (!confirmed) return;
+        formatDriveBtn.disabled = true;
+        try {
+          const res = await fetch('/api/format', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              driveLetter: letter,
+              fileSystem,
+              volumeLabel: volumeLabelInput.value.trim(),
+              confirm: formatConfirm.checked,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
+          setStatus('U盘格式化完成：' + letter + ': ' + fileSystem);
+          await loadDrives();
+        } catch (err) {
+          setStatus('格式化失败：' + (err && err.message ? err.message : String(err)));
+        } finally {
+          formatDriveBtn.disabled = false;
+        }
+      }
+
+      drop.addEventListener('click', () => fileInput.click());
+      drop.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          fileInput.click();
+        }
+      });
+      drop.addEventListener('dragover', (event) => {
+        event.preventDefault();
+        drop.classList.add('dragover');
+      });
+      drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
+      drop.addEventListener('drop', async (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        drop.classList.remove('dragover');
+        try {
+          await handleDrop(event.dataTransfer);
+        } catch (err) {
+          setStatus('读取拖入内容失败：' + (err && err.message ? err.message : String(err)));
+        }
+      });
+      document.addEventListener('dragover', (event) => event.preventDefault());
+      document.addEventListener('drop', async (event) => {
+        event.preventDefault();
+        try {
+          await handleDrop(event.dataTransfer);
+        } catch (err) {
+          setStatus('读取拖入内容失败：' + (err && err.message ? err.message : String(err)));
+        }
+      });
+      document.addEventListener('paste', async (event) => {
+        const transfer = event.clipboardData;
+        const hasFiles = transfer && (
+          Array.from(transfer.files || []).length > 0 ||
+          Array.from(transfer.items || []).some((item) => item.kind === 'file')
+        );
+        if (!hasFiles) return;
+        event.preventDefault();
+        try {
+          await addFromDataTransfer(transfer);
+        } catch (err) {
+          setStatus('读取粘贴内容失败：' + (err && err.message ? err.message : String(err)));
+        }
+      });
+      fileInput.addEventListener('change', () => {
+        const before = items.length;
+        addFiles(fileInput.files);
+        if (items.length > before && autoConvertCheck.checked) convertAll();
+        fileInput.value = '';
+      });
+      appSelect.addEventListener('change', () => {
+        if (appSelect.value) {
+          watchPathInput.value = appSelect.value;
+          sourceDriveRoot.value = '';
+        }
+      });
+      sourceDriveRoot.addEventListener('change', async () => {
+        const rootPath = normalizeRootPath(sourceDriveRoot.value);
+        if (!rootPath) return;
+        watchPathInput.value = rootPath;
+        if (!outputPathInput.value.trim()) outputPathInput.value = rootPath + 'MP3';
+        setStatus('已选择U盘根目录，正在读取：' + rootPath);
+        await scanAndAdd();
+      });
+      outputDriveRoot.addEventListener('change', () => {
+        const rootPath = normalizeRootPath(outputDriveRoot.value);
+        if (!rootPath) return;
+        outputPathInput.value = rootPath;
+        setStatus('输出位置已设为U盘根目录：' + rootPath);
+      });
+      watchPathInput.addEventListener('blur', () => {
+        watchPathInput.value = normalizeRootPath(watchPathInput.value);
+      });
+      outputPathInput.addEventListener('blur', () => {
+        outputPathInput.value = normalizeRootPath(outputPathInput.value);
+      });
+      scanBtn.addEventListener('click', startWatch);
+      browseFolderBtn.addEventListener('click', async () => {
+        if (pickingFolder) return;
+        pickingFolder = true;
+        browseFolderBtn.disabled = true;
+        try {
+          const res = await fetch('/api/pick-folder');
+          const data = await res.json();
+          if (data.path) {
+            watchPathInput.value = normalizeRootPath(data.path);
+            sourceDriveRoot.value = '';
+            setStatus('已选择文件夹，正在读取：' + data.path);
+            await scanAndAdd();
+          }
+        } catch (err) {
+          setStatus('选择文件夹失败：' + (err && err.message ? err.message : String(err)));
+        } finally {
+          pickingFolder = false;
+          browseFolderBtn.disabled = false;
+        }
+      });
+      browseOutputBtn.addEventListener('click', async () => {
+        if (pickingOutputFolder) return;
+        pickingOutputFolder = true;
+        browseOutputBtn.disabled = true;
+        try {
+          const res = await fetch('/api/pick-folder');
+          const data = await res.json();
+          if (data.path) {
+            outputPathInput.value = normalizeRootPath(data.path);
+            outputDriveRoot.value = '';
+            setStatus('已选择输出文件夹：' + data.path);
+          }
+        } catch (err) {
+          setStatus('选择输出文件夹失败：' + (err && err.message ? err.message : String(err)));
+        } finally {
+          pickingOutputFolder = false;
+          browseOutputBtn.disabled = false;
+        }
+      });
+      stopScanBtn.addEventListener('click', stopWatch);
+      convertBtn.addEventListener('click', convertAll);
+      pauseBtn.addEventListener('click', () => {
+        if (!converting || paused) return;
+        paused = true;
+        setStatus('已暂停，当前文件转换完成后暂停');
+        render();
+      });
+      resumeBtn.addEventListener('click', () => {
+        if (!converting || !paused) return;
+        paused = false;
+        setStatus('继续转换');
+        render();
+      });
+      selectAllBtn.addEventListener('click', () => {
+        for (const item of items) {
+          if (item.status === 'done' && item.blob) item.selected = true;
+        }
+        render();
+      });
+      deselectAllBtn.addEventListener('click', () => {
+        for (const item of items) {
+          if (item.status === 'done' && item.blob) item.selected = false;
+        }
+        render();
+      });
+      clearBtn.addEventListener('click', () => {
+        if (converting) return;
+        stopWatch();
+        for (const item of items) {
+          if (item.url) URL.revokeObjectURL(item.url);
+        }
+        items.length = 0;
+        setStatus('');
+        render();
+      });
+      saveAllBtn.addEventListener('click', () => saveToFolder(false));
+      saveSelectedBtn.addEventListener('click', () => saveToFolder(true));
+      themeBtn.addEventListener('click', () => applyTheme(!document.body.classList.contains('dark')));
+      dupAllSkipBtn.addEventListener('click', () => setAllDupChoices('skip'));
+      dupAllOverwriteBtn.addEventListener('click', () => setAllDupChoices('overwrite'));
+      carSelect.addEventListener('change', () => {
+        populateSeries();
+        updateCarAdvice();
+      });
+      seriesSelect.addEventListener('change', updateCarAdvice);
+      refreshDrivesBtn.addEventListener('click', loadDrives);
+      formatConfirm.addEventListener('change', () => {
+        formatDriveBtn.disabled = !formatConfirm.checked;
+      });
+      formatDriveBtn.addEventListener('click', formatDrive);
+      window.addEventListener('beforeunload', () => {
+        if (watchTimer) clearInterval(watchTimer);
+      });
+
+      try {
+        applyTheme(localStorage.getItem('mc-dark') === '1');
+      } catch {}
+      loadApps();
+      loadWatchStatus();
+      loadLanInfo();
+      populateSeries();
+      updateCarAdvice();
+      loadDrives();
+      render();
+    })();
+  </script>
+</body>
+</html>

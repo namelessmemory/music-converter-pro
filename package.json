@@ -1,0 +1,21 @@
+{
+  "name": "music-converter-pro",
+  "version": "2.0.0",
+  "description": "纯浏览器 WASM + Windows 桌面双端音乐格式转换器（支持酷狗/网易云/QQ音乐私有格式解密与转 MP3）",
+  "private": false,
+  "license": "MIT",
+  "author": "namelessmemory",
+  "homepage": "https://music.tech-memory.com/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/namelessmemory/music-converter-pro.git"
+  },
+  "scripts": {
+    "test:decrypt": "node web/scripts/test-decrypt-web.mjs && node tests/test-decrypt.js && node tests/test-ncm.js",
+    "build:web": "node web/scripts/build-worker.mjs",
+    "start:desktop": "node app/MusicConverter_Pro/server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

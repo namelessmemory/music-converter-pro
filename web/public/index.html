@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>音乐转换器 Pro · 网页版</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232f6fdc'/%3E%3Cpath d='M44 16v24.5a7.5 7.5 0 1 1-4-6.6V23.2l-16 3.6v17.7a7.5 7.5 0 1 1-4-6.6V22.8l24-5.4V16z' fill='%23fff'/%3E%3C/svg%3E">
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+      background: #eef1f5;
+      color: #1c2733;
+    }
+    main { max-width: 900px; margin: 0 auto; padding: 36px 20px 56px; }
+    .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    h1 { margin: 0 0 4px; font-size: 28px; }
+    .subtitle { margin: 0 0 22px; color: #5b6b7c; font-size: 14px; }
+    .card {
+      background: #fff;
+      border: 1px solid #dbe2ea;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .card-head { font-weight: 700; font-size: 14px; margin-bottom: 10px; }
+    .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .car-advice { color: #42566a; font-size: 13px; }
+    .fs-badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #eaf2ff;
+      color: #2f6fdc;
+      border: 1px solid #c5d7f2;
+    }
+    .drop {
+      border: 2px dashed #96a7b8;
+      border-radius: 8px;
+      background: #fff;
+      padding: 44px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .drop.dragover { background: #e5efff; border-color: #2f6fdc; }
+    .drop strong { display: block; font-size: 17px; }
+    .drop span { display: inline-block; margin-top: 6px; color: #68798a; font-size: 13px; }
+    .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 18px 0 8px; }
+    label { font-size: 14px; color: #46586a; }
+    select, button { font: inherit; }
+    select {
+      min-width: 130px;
+      padding: 9px 10px;
+      border: 1px solid #c6d0da;
+      border-radius: 6px;
+      background: #fff;
+      color: inherit;
+    }
+    button {
+      border: 0;
+      border-radius: 6px;
+      padding: 9px 15px;
+      background: #2f6fdc;
+      color: #fff;
+      cursor: pointer;
+    }
+    button:disabled { background: #a9b7c6; cursor: not-allowed; }
+    button.ghost { background: transparent; color: #4d5f70; border: 1px solid #c6d0da; }
+    .file {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #fff;
+      border: 1px solid #dbe2ea;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .file .name { flex: 1; min-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file .size { color: #788998; font-size: 12px; white-space: nowrap; }
+    .badge { font-size: 12px; white-space: nowrap; }
+    .badge.ready { color: #556779; }
+    .badge.converting { color: #c07a13; }
+    .badge.done { color: #1b8a4b; }
+    .badge.error { color: #c0392b; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+    .badge.skipped { color: #788998; }
+    .remove { border: 0; background: transparent; color: #9aa8b6; font-size: 18px; line-height: 1; padding: 4px 6px; cursor: pointer; }
+    a.download, button.save-as {
+      background: #eaf2ff;
+      color: #2f6fdc;
+      border: 1px solid #c5d7f2;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 13px;
+      white-space: nowrap;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .progress {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .progress[hidden] { display: none; }
+    .progress-track {
+      flex: 1;
+      height: 10px;
+      border-radius: 5px;
+      background: #dbe2ea;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0;
+      background: #2f6fdc;
+      transition: width 0.2s ease;
+    }
+    .progress-bar.engine { background: #1b8a4b; }
+    .progress-text { color: #42566a; font-size: 13px; white-space: nowrap; }
+    .status { margin-top: 14px; min-height: 22px; color: #42566a; font-size: 14px; }
+    .note {
+      margin-top: 28px;
+      padding-top: 14px;
+      border-top: 1px solid #dbe2ea;
+      color: #68798a;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+    .toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 999;
+      background: #1b8a4b;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 8px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+      font-size: 14px;
+      transition: opacity 0.3s ease;
+    }
+    .toast.hide { opacity: 0; }
+    .toast[hidden] { display: none; }
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(0,0,0,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal[hidden] { display: none; }
+    .modal-box {
+      width: min(440px, 92vw);
+      background: #fff;
+      color: #1c2733;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+    }
+    .modal-title { font-weight: 700; font-size: 16px; margin-bottom: 10px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .dup-list { max-height: 280px; overflow-y: auto; margin-bottom: 14px; }
+    .dup-item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #dbe2ea; }
+    .dup-item .dup-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+    .dup-item button { padding: 6px 10px; font-size: 12px; }
+    body.dark { background: #10151c; color: #e6edf5; color-scheme: dark; }
+    body.dark .drop,
+    body.dark .card,
+    body.dark .file,
+    body.dark select {
+      background: #18212c;
+      border-color: #33445a;
+      color: #e6edf5;
+    }
+    body.dark .drop.dragover { background: #20334b; border-color: #4f86e6; }
+    body.dark .progress-track { background: #33445a; }
+    body.dark .status,
+    body.dark .subtitle,
+    body.dark .car-advice,
+    body.dark .progress-text,
+    body.dark .file .size,
+    body.dark .note,
+    body.dark label { color: #9fb2c5; }
+    body.dark .note,
+    body.dark .dup-item { border-color: #33445a; }
+    body.dark .modal-box { background: #18212c; color: #e6edf5; }
+    body.dark a.download,
+    body.dark button.save-as,
+    body.dark .fs-badge {
+      background: #1d3a61;
+      color: #8fc0ff;
+      border-color: #335a8f;
+    }
+    body.dark button.ghost { color: #c2d2e3; border-color: #3a4d63; }
+  </style>
+</head>
+<body>
+  <main>
+    <!-- 顶部标题栏与暗色模式开关 -->
+    <div class="head">
+      <div>
+        <h1>音乐转换器 Pro</h1>
+        <p class="subtitle">纯浏览器本地转换 MP3 · 文件不上传服务器</p>
+      </div>
+      <button id="themeBtn" class="ghost">暗色模式</button>
+    </div>
+
+    <!-- 车载 U 盘格式推荐卡片（纯本地规则查询） -->
+    <div class="card">
+      <div class="card-head">车载 U 盘格式推荐</div>
+      <div class="row">
+        <select id="carSelect" aria-label="选择汽车品牌">
+          <option value="通用">不知道 / 通用</option>
+          <option value="大众">大众</option>
+          <option value="本田">本田</option>
+          <option value="丰田">丰田</option>
+          <option value="比亚迪">比亚迪</option>
+          <option value="特斯拉">特斯拉</option>
+          <option value="BBA">奔驰 / 宝马 / 奥迪</option>
+          <option value="国产新能源">国产新能源</option>
+          <option value="老式车机">老式车机（2015年前）</option>
+          <option value="其他">其他</option>
+        </select>
+        <select id="seriesSelect" aria-label="选择系列">
+          <option value="">选择系列（可选）</option>
+        </select>
+        <span id="fsBadge" class="fs-badge">FAT32</span>
+        <span id="carAdvice" class="car-advice"></span>
+      </div>
+    </div>
+
+    <!-- 拖拽/点击/Ctrl+V 文件接入区 -->
+    <div id="drop" class="drop" role="button" tabindex="0">
+      <strong>拖入音乐文件或文件夹</strong>
+      <span>支持点击选择，或复制歌曲后直接按 Ctrl+V 粘贴</span>
+    </div>
+    <input id="fileInput" type="file" multiple hidden accept="audio/*,.kgma,.kgm,.vpr,.flac,.mp3,.wav,.ogg,.opus,.m4a,.aac,.ape,.wv,.dsf,.dff,.amr,.aif,.aiff,.aifc,.mka,.mp4,.webm,.ac3,.dts,.tta,.caf,.ncm,.uc,.uc!,.qmc0,.qmc2,.qmc3,.qmc4,.qmc6,.qmc8,.qmcflac,.qmcogg,.mflac,.mflac0,.mgg,.mgg0,.mggl,.mgg1,.mmp4,.tkm,.bkcmp3,.bkcm4a,.bkcflac,.bkcwav,.bkcape,.bkcogg,.bkcwma,.666c6163,.6d7033,.6f6767,.6d3461,.776176,.kgg">
+
+    <!-- 音质选择与批量操作控制栏 -->
+    <div class="controls">
+      <label for="bitrate">MP3 音质</label>
+      <select id="bitrate">
+        <option value="128">128 kbps</option>
+        <option value="192">192 kbps</option>
+        <option value="320" selected>320 kbps</option>
+      </select>
+      <button id="convertBtn" disabled>开始转换</button>
+      <button id="pauseBtn" class="ghost" disabled>暂停</button>
+      <button id="resumeBtn" class="ghost" disabled>继续</button>
+      <button id="selectAllBtn" class="ghost" disabled>全选</button>
+      <button id="deselectAllBtn" class="ghost" disabled>取消全选</button>
+      <button id="saveSelectedBtn" class="ghost" disabled>保存选中到...</button>
+      <button id="saveAllBtn" class="ghost" disabled>全部保存到...</button>
+      <button id="clearBtn" class="ghost">清空</button>
+    </div>
+
+    <!-- 首次下载 FFmpeg WASM 引擎进度条 -->
+    <div id="engineWrap" class="progress" hidden>
+      <div class="progress-track">
+        <div id="engineBar" class="progress-bar engine"></div>
+      </div>
+      <span id="engineText" class="progress-text">正在加载引擎...</span>
+    </div>
+
+    <!-- 队列整体转换进度条 -->
+    <div id="progressWrap" class="progress" hidden>
+      <div class="progress-track">
+        <div id="progressBar" class="progress-bar"></div>
+      </div>
+      <span id="progressText" class="progress-text">0/0</span>
+    </div>
+
+    <!-- 待转换 / 已完成文件列表与状态提示 -->
+    <div id="files"></div>
+    <div id="status" class="status"></div>
+
+    <!-- 合规边界与网页版功能差异说明 -->
+    <footer class="note">
+      <div>所有解密与 MP3 编码均在你的浏览器本地完成，音频文件不会上传到任何服务器。首次转换需要下载约 32 MB 的 FFmpeg 转换引擎，之后会由浏览器缓存复用。</div>
+      <div>支持格式：酷狗（.kgm / .kgma / .vpr）、网易云（.ncm / .uc / .uc!）、QQ 音乐（.qmc* / .mflac / .mgg / .tkm / .bkc* / 十六进制扩展别名）、以及 FLAC / MP3 / WAV / OGG / OPUS / M4A / AAC / APE / WV 等常见音频。个别账号绑定加密格式（如 KGG 及部分新版 QMC）暂无法通用解密。</div>
+      <div>说明：网页版无法直接监听硬盘后台文件夹或格式化 U 盘；Chrome / Edge 可使用“全部保存到...”直接写入 U 盘目录并检测同名重复。</div>
+    </footer>
+
+    <!-- 保存到文件夹时检测到同名 MP3 的处理弹窗 -->
+    <div id="dupModal" class="modal" hidden>
+      <div class="modal-box">
+        <div class="modal-title">发现重复歌曲</div>
+        <div id="dupList" class="dup-list"></div>
+        <div class="modal-actions">
+          <button id="dupAllSkipBtn" class="ghost">全部跳过</button>
+          <button id="dupAllOverwriteBtn">全部覆盖</button>
+        </div>
+      </div>
+    </div>
+    <div id="toast" class="toast" hidden></div>
+  </main>
+
+  <!-- 脚本按依赖顺序加载（?v=2 用于强制刷新浏览器静态缓存） -->
+  <script src="/kgm.js?v=2"></script>
+  <script src="/decrypt.js?v=2"></script>
+  <script src="/app.js?v=2"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# Windows 桌面版便携二进制文件（体积约 190 MB，请自行下载放入对应目录）
+app/MusicConverter_Pro/ffmpeg.exe
+app/MusicConverter_Pro/node/
+
+# 运行时产物与临时目录
+app/MusicConverter_Pro/port.txt
+app/MusicConverter_Pro/*.log
+tests/tmp/*
+!tests/tmp/.gitkeep
+
+# 构建产物、依赖与本地工具缓存
+web/dist/
+node_modules/
+.wrangler/
+.cf/
+.DS_Store
+Thumbs.db
